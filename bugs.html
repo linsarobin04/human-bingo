@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🐞 Bug Memory Game 🦋</title>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #e6f7ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            color: #0066cc;
+            text-align: center;
+        }
+
+        #timer {
+            font-size: 20px;
+            color: #ff6600;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(8, 100px);
+            grid-gap: 12px;
+            justify-content: center;
+        }
+
+        .card {
+            width: 100px;
+            height: 100px;
+            background-color: #66b3ff;
+            border-radius: 10px;
+            position: relative;
+            cursor: pointer;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+
+        .card.flip {
+            transform: rotateY(180deg);
+        }
+
+        .front,
+        .back {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            border-radius: 10px;
+            backface-visibility: hidden;
+        }
+
+        .front {
+            background-color: #004080;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .back {
+            transform: rotateY(180deg);
+            background-color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .back img {
+            width: 80px;
+            height: 80px;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+
+        .card-number {
+            font-size: 22px;
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 3px black;
+        }
+
+        .card.flip .card-number {
+            display: none;
+        }
+
+        .cross {
+            position: absolute;
+            font-size: 40px;
+            color: red;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>🐞 Bug Memory Game 🦋</h1>
+    <div id="timer">Preview: 30s</div>
+    <div class="game-board" id="gameBoard"></div>
+
+    <script>
+        const bugs = [
+            { name: "butterfly", img: "images/butterfly.jpg" },
+            { name: "grass hopper", img: "images/grass hopper.png" },
+            { name: "snail", img: "images/snail.jpg" },
+            { name: "bug", img: "images/bug.png" },
+            { name: "ant", img: "images/ant.jpeg" },
+            { name: "honeybee", img: "images/honey bee.jpeg" },
+            { name: "caterpillar", img: "images/catterpillar.png" },
+            { name: "dragonfly", img: "images/dragon fly.jpeg" },
+            { name: "spider", img: "images/spider.png" },
+            { name: "cock1", img: "images/cock.jpeg" },
+            { name: "light", img: "images/light.jpg" },
+            { name: "purple_heart", img: "images/purple heart.jpeg" },
+            { name: "cock2", img: "images/cock.jpg" },
+            { name: "red_heart", img: "images/red heart.jpg" },
+            { name: "pink_heart", img: "images/pink heart.jpg" },
+            { name: "yellow_heart", img: "images/yellow heart.jpg" },
+            { name: "beetle", img: "images/bittle.png" },
+            { name: "mosquito", img: "images/muskito.jpg" },
+            { name: "pink_butterfly", img: "images/pink butter.jpg" },
+            { name: "worm", img: "images/worm.webp" }
+        ];
+
+        let cardArray = [...bugs, ...bugs];
+        let firstCard = null;
+        let secondCard = null;
+        let lockBoard = true;
+
+        // Shuffle helper
+        function shuffle(array) {
+            array.sort(() => 0.5 - Math.random());
+        }
+
+        // Create the board
+        function createBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            shuffle(cardArray);
+
+            cardArray.forEach((bug, index) => {
+                const card = document.createElement('div');
+                card.classList.add('card', 'flip'); // show preview
+                card.dataset.name = bug.name;
+                card.innerHTML = `
+      <div class="front"><span class="card-number">${index + 1}</span></div>
+      <div class="back"><img src="${bug.img}" alt="${bug.name}"></div>
+    `;
+                card.addEventListener('click', handleFlip);
+                board.appendChild(card);
+            });
+
+            startPreview(30);
+        }
+
+        // Preview countdown
+        function startPreview(seconds) {
+            const timerDiv = document.getElementById('timer');
+            let timeLeft = seconds;
+            const countdown = setInterval(() => {
+                timerDiv.textContent = `Preview: ${timeLeft}s`;
+                timeLeft--;
+                if (timeLeft < 0) {
+                    clearInterval(countdown);
+                    timerDiv.textContent = "Start Matching!";
+                    document.querySelectorAll('.card').forEach(c => c.classList.remove('flip'));
+                    lockBoard = false;
+                }
+            }, 1000);
+        }
+
+        // Card click
+        function handleFlip() {
+            if (lockBoard) return;
+            if (this === firstCard) return;
+
+            this.classList.add('flip');
+
+            if (!firstCard) {
+                firstCard = this;
+                return;
+            }
+
+            secondCard = this;
+            lockBoard = true;
+
+            if (firstCard.dataset.name === secondCard.dataset.name) {
+                // ✅ Correct Pair
+                setTimeout(() => nextRound(), 5000);
+            } else {
+                // ❌ Wrong Pair
+                const cross = document.createElement('div');
+                cross.classList.add('cross');
+                cross.textContent = 'X';
+                secondCard.querySelector('.back').appendChild(cross);
+
+                setTimeout(() => {
+                    const correctCard = Array.from(document.querySelectorAll('.card'))
+                        .find(c => c.dataset.name === firstCard.dataset.name && c !== firstCard && c !== secondCard);
+                    if (correctCard) correctCard.classList.add('flip');
+
+                    // Show correct card for 10s
+                    setTimeout(() => {
+                        cross.remove();
+                        if (correctCard) correctCard.classList.remove('flip');
+                        firstCard.classList.remove('flip');
+                        secondCard.classList.remove('flip');
+                        nextRound();
+                    }, 10000);
+                }, 3000);
+            }
+        }
+
+        // Next round reset
+        function nextRound() {
+            const allCards = document.querySelectorAll('.card');
+            allCards.forEach(c => c.classList.remove('flip')); // close all
+            setTimeout(() => {
+                allCards.forEach(c => c.classList.add('flip')); // open briefly
+                setTimeout(() => {
+                    firstCard = null;
+                    secondCard = null;
+                    lockBoard = true;
+                    createBoard(); // restart with new preview
+                }, 1000);
+            }, 2000);
+        }
+
+        // Start first game
+        createBoard();
+    </script>
+</body>
+
+</html>
